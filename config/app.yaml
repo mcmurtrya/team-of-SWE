@@ -11,6 +11,7 @@ orchestration:
   max_rounds: 8
   max_tool_calls: 32
   delegation_max_depth: 1
+  chat_history_max_chars: 80000
 
 features:
   enable_cursor_tool: false

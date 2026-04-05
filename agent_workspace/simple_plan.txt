@@ -1,0 +1,125 @@
+Research Proposal
+Does Training Objective Shape Language?
+Analyzing Caption Differences Across Visual Encoders
+Visual Representations — Project A
+
+1.  Motivation
+Visual encoders trained with different objectives — language-supervised contrastive learning (CLIP), self-supervised patch-level matching (DINOv2), and masked autoencoding (MAE) — are routinely compared using classification accuracy or linear probe performance on fixed benchmarks. These metrics measure only whether representations succeed at a specific downstream task, not what information they actually encode or how that information is structured.
+
+As visual encoders increasingly serve as the perceptual front-end of multimodal language systems, the representations they produce become the sole visual signal available to a downstream language model. This makes visual encoders not just feature extractors, but upstream determinants of what language gets generated — a role that standard benchmarks do not directly probe.
+
+This project proposes to use generated captions as a diagnostic instrument for visual representations. By holding the language model fixed and varying only the visual encoder, any systematic differences in caption content, structure, or style can be attributed directly to what each encoder encodes. This framing turns the captioning pipeline from a benchmark into a microscope.
+
+2.  Hypothesis
+Visual encoders trained with different objectives encode systematically different scene properties, and this difference is legible in generated captions even when the language model is held completely fixed. Specifically:
+
+•	CLIP: Language-supervised contrastive training collapses representations toward text-aligned semantic categories — the kinds of concepts that appear in web-scraped image-caption pairs. We expect CLIP-conditioned captions to be more object-label-like and categorically precise, with nouns clustered around ImageNet-class-level specificity.
+•	DINOv2: Self-supervised patch-level pretraining rewards sensitivity to local visual structure and spatial layout. We expect DINOv2-conditioned captions to contain richer spatial, relational, and attribute language — more prepositional phrases, more adjectives per noun, and more varied noun specificity.
+•	MAE: Reconstruction-based training encourages broad coverage of low-level visual features but provides no explicit semantic or structural pressure. We expect MAE-conditioned captions to show higher within-image diversity under sampling (higher entropy) but lower specificity overall.
+•	Supervised ViT: Classification training shares CLIP's bias toward categorical labels, but without the language alignment. We expect behavior similar to CLIP on in-distribution images but less robust to distribution shift.
+
+A secondary hypothesis is that differences across encoder conditions will be amplified on out-of-domain images (NoCaps) relative to in-distribution images (COCO), because encoders relying on label-level shortcuts will degrade more steeply when object categories shift.
+
+3.  Related Work and Positioning
+Several threads of prior work are directly relevant. Representation analysis tools such as Centered Kernel Alignment (CKA) and probing classifiers have been used to compare what different encoders represent geometrically (Kornblith et al., 2019; Nguyen et al., 2021). These methods operate on the embedding space directly and require labeled data. The present project instead uses a generative model as the probe, which is label-free and produces human-interpretable outputs that can be analyzed with NLP tools.
+
+Work on encoder comparisons within VLMs (e.g., Tong et al., 2024) has studied how backbone choice affects VQA accuracy, but accuracy metrics aggregate over right/wrong answers without characterizing the linguistic behavior of the model. The SPICE metric (Anderson et al., 2016) decomposes caption quality into semantic propositions (objects, attributes, relations), which this project uses comparatively across encoder conditions rather than against a fixed ground truth.
+
+The specific combination — swapping visual encoders within a fixed captioning architecture, then applying linguistic analysis to the resulting caption distributions across modern training objectives — has not been systematically carried out in prior work, to the best of our knowledge. The closest adjacent work uses probing to analyze what encoders know; this project asks what encoders cause language models to say.
+
+4.  Experimental Design
+4.1  Architecture
+The captioning architecture is BLIP-2, chosen because its design is explicitly modular. The three components and their roles in the experiment are:
+
+•	Visual Encoder: The component under experimental manipulation. Swapped across four conditions; weights always frozen.
+•	Q-Former: A lightweight transformer adapter (~188M parameters) bridging the visual encoder and language model. The only component trained per condition.
+•	Language Model: Frozen OPT-2.7B (or FlanT5-XL), held completely fixed across all four conditions.
+
+The four encoder conditions are:
+
+Encoder	Objective	Pretraining Data	Architecture
+CLIP ViT-L/14	Language-supervised contrastive	LAION-2B	ViT-L/14
+DINOv2 ViT-L/14	Self-supervised (DINO + iBOT)	LVD-142M	ViT-L/14
+MAE ViT-L	Masked autoencoding	ImageNet-1K	ViT-L/16
+Supervised ViT-L	ImageNet-21k classification	ImageNet-21k	ViT-L/16
+
+Matching ViT-L capacity across all conditions controls for model size. Only training objective and pretraining data vary. A learned linear projection aligns each encoder's output dimension to the Q-Former's fixed 768-dimensional query space.
+
+4.2  Training Procedure
+For each encoder condition, the Q-Former is fine-tuned on the COCO Captions training split (113K images, 5 captions each) for 5 epochs with a learning rate of 1e-4 and AdamW with cosine decay. The visual encoder and language model are frozen throughout. Estimated training time is 3-5 hours per condition on a single A100 GPU (12-20 GPU hours total).
+
+At inference, captions are generated using beam search (width 5) for deterministic comparison across conditions, and nucleus sampling (p=0.9, temperature=0.8, K=10 samples per image) for entropy and diversity analysis.
+
+4.3  Evaluation Datasets
+•	COCO Captions (val, 5K images): Standard in-distribution evaluation. Used to establish baseline caption quality and compute reference-based metrics (CIDEr, SPICE, BERTScore).
+•	NoCaps (val, 4.5K images): Out-of-distribution evaluation across three splits — near-domain, out-of-domain, and overall. Images contain objects not well-represented in COCO. Key test for whether encoder differences amplify under distribution shift.
+
+5.  Analysis Plan
+The core contribution of this project is the analysis of what generated captions reveal about encoder differences, not the captioning system itself. Five analysis dimensions are planned, each targeting a distinct linguistic property.
+
+5.1  Standard Caption Quality
+CIDEr, SPICE, and BERTScore are computed against COCO reference captions for all encoder conditions. These establish that all conditions produce broadly reasonable captions rather than degenerate outputs. SPICE sub-scores (object, attribute, relation, count) already partially decompose quality along the dimensions of interest, and systematic differences in sub-scores constitute a first-order result.
+
+5.2  Spatial and Relational Language
+Dependency parsing (spaCy, en_core_web_trf) is applied to all generated captions. Spatial prepositions (above, beside, behind, between, next to, in front of) and relational constructions (subject-verb-object triples where the object is another entity) are extracted via POS tags and dependency arcs. Reported metrics: mean spatial prepositional phrase count per caption, and the proportion of captions containing at least one explicit inter-object relation. This directly tests the prediction that DINOv2 produces more relational language.
+
+5.3  Attribute Density and Noun Specificity
+Adjective count per noun phrase is extracted from dependency parses as a measure of attribute density. For noun specificity, all content nouns are mapped to their most frequent WordNet synset, and synset depth in the WordNet taxonomy is recorded. Depth serves as a proxy for semantic specificity (e.g., 'entity' = depth 1; 'dog' approximately depth 8; 'beagle' approximately depth 10). The prediction is that CLIP captions will cluster at mid-depth (ImageNet-class-level) while DINOv2 captions will show higher variance and a fatter tail at fine-grained depths.
+
+5.4  Semantic Entropy of Caption Distributions
+For each image, K=10 captions are generated under nucleus sampling. Within-image diversity is measured as mean pairwise BERTScore across the K captions (lower = more diverse) and type-token ratio of the combined vocabulary. Low entropy indicates the encoder is pushing the language model toward a narrow, confident, label-like description; high entropy indicates richer but less determined representational signal. This operationalizes the distinction between 'confident categorical' (CLIP prediction) and 'uncertain descriptive' (MAE prediction) generation behavior.
+
+5.5  Error Taxonomy on NoCaps
+On the NoCaps out-of-domain split, captions are evaluated for three error types: (a) hallucinated objects — nouns in the caption not verifiable from NoCaps annotations, (b) wrong spatial relations — spatial propositions contradicted by reference descriptions, and (c) missing attributes — attributes present in references but absent from generated captions. Error rates are compared across encoder conditions and NoCaps splits to test whether distribution shift amplifies encoder-specific failure modes.
+
+6.  Expected Results and Interpretations
+The table below summarizes directional predictions. All of these are falsifiable; any combination of outcomes, including null results or reversed directions, constitutes a meaningful empirical finding.
+
+Analysis Dimension	CLIP	DINOv2	MAE	Supervised ViT
+SPICE: Objects	High	Medium	Medium	High
+SPICE: Relations	Low	High	Medium	Low
+SPICE: Attributes	Medium	High	Low	Medium
+WordNet noun depth	Medium (modal)	High (varied)	Low	Medium
+Spatial PP count per caption	Low	High	Medium	Low
+Caption entropy (BERTScore)	Low (narrow)	Medium	High (wide)	Low
+NoCaps hallucination rate	High	Low	Medium	High
+
+The most compelling possible finding is a double dissociation: CLIP dominating on object-level and in-distribution caption quality while DINOv2 outperforms on relational and attribute language and degrades less under distribution shift. This would constitute direct evidence that training objective shapes representational content in ways that standard accuracy-based benchmarks obscure.
+
+A null result — all conditions producing statistically similar captions — is also scientifically interesting, as it would imply that the Q-Former adapter absorbs encoder-specific information before it reaches the language model. This would be a meaningful finding about the bottleneck behavior of cross-modal adapters. If a null result is observed, a follow-up experiment varying Q-Former capacity (number of query tokens, number of layers) would help disentangle adapter bottlenecking from genuine encoder similarity.
+
+7.  Implementation Notes
+All code will be written in PyTorch. The BLIP-2 architecture and training loop will use the LAVIS library (Salesforce Research). Key dependencies:
+
+•	lavis BLIP-2 architecture, Q-Former training loop, and inference utilities.
+•	transformers Loading CLIP, DINOv2, MAE, and supervised ViT encoder weights.
+•	spacy (en_core_web_trf) Dependency parsing for spatial/relational language and attribute extraction.
+•	nltk / wn WordNet taxonomy access for noun specificity depth measurement.
+•	pycocoevalcap CIDEr, SPICE, BLEU computation against COCO references.
+•	bert-score BERTScore for reference comparison and within-image entropy.
+
+The Q-Former training loop will be implemented to be encoder-agnostic: each encoder's output is projected to a fixed 768-dimensional query space via a learned linear layer before entering the Q-Former. This ensures architectural differences between encoders (output dimensions vary from 768 to 1024) are controlled and not conflated with representational differences. All generated captions, intermediate analysis outputs, and final metrics will be serialized per condition to support reproducibility and post-hoc comparison.
+
+8.  Timeline
+Week	Goals
+Week 1	Environment setup. Reproduce BLIP-2 baseline with CLIP encoder on COCO. Verify CIDEr and SPICE are within expected range of reported results. Integrate DINOv2 encoder and begin Q-Former training for both CLIP and DINOv2 conditions.
+Week 2	Complete MAE and Supervised ViT conditions. Run all four trained models on COCO val and NoCaps val. Compute standard caption quality metrics (CIDEr, SPICE sub-scores, BERTScore) for all conditions. Sanity-check outputs qualitatively.
+Week 3	Run full linguistic analysis pipeline: dependency parsing, spatial PP extraction, WordNet noun depth, semantic entropy (K=10 sampling), NoCaps error taxonomy. Produce first-pass comparative results across all five dimensions.
+Week 4	Interpret results. Select 50 images with maximal cross-encoder divergence for qualitative case study. Produce all figures and tables. Write up findings including null result discussion if applicable.
+
+9.  Risks and Contingencies
+•	Q-Former absorbs encoder differences (null result): Reduce Q-Former capacity (fewer query tokens) to tighten the bottleneck and increase sensitivity to encoder differences. Separately, run CKA on Q-Former token activations across conditions to verify whether encoder information is being differentially preserved before the LLM.
+•	GPU memory constraints: ViT-L encoders combined with OPT-2.7B are large. Use 4-bit quantization (bitsandbytes) for the frozen LLM and gradient checkpointing during Q-Former training. Fall back to ViT-B encoder variants if memory remains insufficient.
+•	Training instability across conditions: Use a 500-step linear learning rate warmup and monitor validation loss per condition independently. Adjust per-condition learning rates if divergence is observed.
+•	SPICE failures on unusual captions: SPICE can fail silently on malformed or very short outputs. All captions will be length- and format-checked before evaluation. A lexical matching fallback will be used for any failed SPICE computations.
+
+10.  Success Criteria
+The project is successful if it produces a coherent, well-analyzed set of results that clearly addresses the central hypothesis, regardless of the direction of those results. Concretely, success requires:
+
+•	All four encoder conditions trained and evaluated on both COCO Captions and NoCaps.
+•	At least three of the five analysis dimensions computed and reported for all conditions.
+•	A clear written interpretation of what the results imply about the relationship between training objective and representational content as expressed through language.
+•	At least 10 qualitative case studies examining images where encoder conditions diverge most strongly, with discussion of what visual content drives the divergence.
+
+Scale and raw captioning performance are explicitly not success criteria. A project that achieves modest CIDEr scores but produces a richly interpreted comparative linguistic analysis of encoder behavior is more valuable than one that achieves high CIDEr through engineering without analysis. The goal is understanding what visual encoders implicitly encode — and using language as the instrument to see it.
+

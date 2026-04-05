@@ -7,11 +7,22 @@ import { ThreadsPanel } from "./components/ThreadsPanel";
 import { apiUrl, getApiKey } from "./lib/api";
 import { mapApiMessagesToChat } from "./lib/mapMessages";
 import { parseSseChunk, type StreamPayload } from "./lib/sse";
+import { mapSseErrorDetail } from "./lib/streamErrors";
+import {
+  getDensity,
+  getThemePreference,
+  setDensity,
+  setThemePreference,
+  type Density,
+  type ThemePreference,
+} from "./lib/uiPreferences";
 import type { ChatMessage, ThreadSummary, ToolStep } from "./types/chat";
 
 const THREAD_STORAGE_KEY = "team_cursor_thread_id";
 
 export function App() {
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
+  const [densityPref, setDensityPref] = useState<Density>(() => getDensity());
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [toolSteps, setToolSteps] = useState<ToolStep[]>([]);
@@ -120,8 +131,9 @@ export function App() {
           id: crypto.randomUUID(),
           role: "assistant",
           content:
-            "The client API key is missing. Add VITE_API_KEY to the repo root .env (same value as API_KEY), restart Vite, and reload this page.",
+            "Add VITE_API_KEY to your .env file (same value as API_KEY on the server). Copy .env.example if needed, then restart the dev server and reload.",
           status: "error",
+          errorKey: "generic",
         },
       ]);
       return;
@@ -158,10 +170,14 @@ export function App() {
           continue;
         }
         if (t === "error" && "detail" in ev) {
+          const { key, message } = mapSseErrorDetail(String((ev as { detail: unknown }).detail));
+          const rawRid = (ev as { request_id?: unknown }).request_id;
+          const requestId =
+            typeof rawRid === "string" && rawRid.trim() ? rawRid.trim() : undefined;
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId
-                ? { ...m, content: `Error: ${String((ev as { detail: unknown }).detail)}`, status: "error" }
+                ? { ...m, content: message, status: "error", errorKey: key, requestId }
                 : m,
             ),
           );
@@ -178,6 +194,7 @@ export function App() {
             delegation_id?: string;
             depth?: number;
             mode?: string;
+            cursor_role?: string;
           };
           setToolSteps((s) => [
             ...s,
@@ -186,6 +203,7 @@ export function App() {
               delegation_id: d.delegation_id,
               depth: d.depth,
               mode: d.mode,
+              cursor_role: d.cursor_role,
             },
           ]);
         }
@@ -223,12 +241,15 @@ export function App() {
       }
     };
 
+    const chatRequestId = crypto.randomUUID();
+
     try {
       const res = await fetch(chatUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-API-Key": apiKey,
+          "X-Request-Id": chatRequestId,
         },
         body: JSON.stringify({
           message,
@@ -242,7 +263,15 @@ export function App() {
         const errText = await res.text();
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === assistantId ? { ...m, content: `Error ${res.status}: ${errText}`, status: "error" } : m,
+            m.id === assistantId
+              ? {
+                  ...m,
+                  content: `Error ${res.status}: ${errText}`,
+                  status: "error",
+                  errorKey: "generic",
+                  requestId: chatRequestId,
+                }
+              : m,
           ),
         );
         return;
@@ -281,6 +310,8 @@ export function App() {
                     ? `Network error: ${msg}. Is the API running? If the Vite proxy fails, set VITE_API_ORIGIN to your API base URL.`
                     : msg,
                   status: "error",
+                  errorKey: "generic",
+                  requestId: chatRequestId,
                 }
               : m,
           ),
@@ -310,18 +341,53 @@ export function App() {
         <div>
           <h1>Team Cursor</h1>
           <p className="muted small">
-            Chat · workspace · Cursor Cloud (configure API keys in .env)
-            {threadId ? ` · thread ${threadId.slice(0, 8)}…` : ""}
+            Threaded chat, workspace tools, optional Cursor Cloud agents
+            {threadId ? ` · ${threadId.slice(0, 8)}…` : ""}
           </p>
         </div>
-        <button type="button" className="btn btn-small" onClick={newChat}>
-          New chat
-        </button>
+        <div className="app-header-actions">
+          <label className="ui-control">
+            <span className="ui-control-label">Theme</span>
+            <select
+              className="ui-select"
+              value={themePref}
+              onChange={(e) => {
+                const v = e.target.value as ThemePreference;
+                setThemePreference(v);
+                setThemePref(v);
+              }}
+              aria-label="Color theme"
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <label className="ui-control">
+            <span className="ui-control-label">Density</span>
+            <select
+              className="ui-select"
+              value={densityPref}
+              onChange={(e) => {
+                const v = e.target.value as Density;
+                setDensity(v);
+                setDensityPref(v);
+              }}
+              aria-label="Layout density"
+            >
+              <option value="comfortable">Comfortable</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+          <button type="button" className="btn btn-small" onClick={newChat}>
+            New chat
+          </button>
+        </div>
       </header>
 
       {!hasApiKey && (
         <p className="err-text app-key-banner" role="alert">
-          <strong>API key missing.</strong> Set <code>VITE_API_KEY</code> in the repo root <code>.env</code> (match <code>API_KEY</code> on the server) and restart the dev server.
+          <strong>API key required.</strong> Copy <code>.env.example</code> to <code>.env</code>, set <code>VITE_API_KEY</code> to the same value as the server&apos;s <code>API_KEY</code>, then restart the dev server.
         </p>
       )}
 
@@ -344,7 +410,7 @@ export function App() {
             emptyHint={
               hasApiKey
                 ? undefined
-                : "After you add VITE_API_KEY and reload, you can send messages here. Threads are stored in the server database."
+                : "Configure VITE_API_KEY in .env, reload, then send messages here. Threads are stored on the server."
             }
           />
           <Composer

@@ -18,7 +18,7 @@ export function FilesPanel({ refreshToken }: Props) {
 
   const loadTree = useCallback(async () => {
     if (!key) {
-      setError("Missing VITE_API_KEY");
+      setError("Set VITE_API_KEY in .env (see .env.example).");
       return;
     }
     setLoading(true);

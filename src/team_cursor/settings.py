@@ -23,6 +23,8 @@ class OrchestrationSection(BaseModel):
     max_rounds: int = 8
     max_tool_calls: int = 32
     delegation_max_depth: int = 1
+    # Approximate cap on prior-turn payload when building Anthropic `messages` (chars over DB rows).
+    chat_history_max_chars: int = 80_000
 
 
 class FeaturesSection(BaseModel):

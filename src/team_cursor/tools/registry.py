@@ -72,4 +72,77 @@ def anthropic_tool_definitions() -> list[dict[str, Any]]:
                 "required": ["goal"],
             },
         },
+        {
+            "name": "cursor_agent_data_engineer",
+            "description": (
+                "Launch a Cursor Background Agent specialized as a principal data engineer / analytics lead. "
+                "Use for pipelines, storage, governance, data quality, and data architecture. "
+                "Requires features.enable_cursor_tool, CURSOR_API_KEY, and a GitHub repository (see goal/repository). "
+                "Returns Cursor API JSON (agent id, etc.)."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "goal": {
+                        "type": "string",
+                        "description": "Concrete assignment for the data specialist (what to build, analyze, or document).",
+                    },
+                    "task_context": {
+                        "type": "string",
+                        "description": "Optional: stack, constraints, links, or repo notes for this run.",
+                    },
+                    "repository": {
+                        "type": "string",
+                        "description": "GitHub HTTPS URL (optional if CURSOR_DEFAULT_REPOSITORY is set).",
+                    },
+                    "ref": {
+                        "type": "string",
+                        "description": "Git ref (default main).",
+                    },
+                },
+                "required": ["goal"],
+            },
+        },
+        {
+            "name": "cursor_agent_backend_lead",
+            "description": (
+                "Launch a Cursor Background Agent specialized as a staff backend / platform lead. "
+                "Use for APIs, services, reliability, infra, and server-side design. "
+                "Requires features.enable_cursor_tool, CURSOR_API_KEY, and a GitHub repository."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "goal": {"type": "string", "description": "Concrete backend assignment."},
+                    "task_context": {
+                        "type": "string",
+                        "description": "Optional context (constraints, SLOs, stack).",
+                    },
+                    "repository": {"type": "string"},
+                    "ref": {"type": "string"},
+                },
+                "required": ["goal"],
+            },
+        },
+        {
+            "name": "cursor_agent_frontend_lead",
+            "description": (
+                "Launch a Cursor Background Agent specialized as a principal frontend / UX lead. "
+                "Use for UI architecture, accessibility, performance, and client-side delivery. "
+                "Requires features.enable_cursor_tool, CURSOR_API_KEY, and a GitHub repository."
+            ),
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "goal": {"type": "string", "description": "Concrete frontend/UX assignment."},
+                    "task_context": {
+                        "type": "string",
+                        "description": "Optional context (design constraints, browsers, frameworks).",
+                    },
+                    "repository": {"type": "string"},
+                    "ref": {"type": "string"},
+                },
+                "required": ["goal"],
+            },
+        },
     ]

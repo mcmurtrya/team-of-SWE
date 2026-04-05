@@ -1,8 +1,9 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { oneDark, oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import remarkGfm from "remark-gfm";
+import { useResolvedTheme } from "../lib/useResolvedTheme";
 
 type CodeProps = ComponentPropsWithoutRef<"code"> & {
   inline?: boolean;
@@ -11,11 +12,13 @@ type CodeProps = ComponentPropsWithoutRef<"code"> & {
 };
 
 function CodeBlock({ inline, className, children, ...props }: CodeProps) {
+  const resolvedTheme = useResolvedTheme();
+  const prismStyle = resolvedTheme === "dark" ? oneDark : oneLight;
   const text = String(children ?? "").replace(/\n$/, "");
   const match = /language-(\w+)/.exec(className ?? "");
   if (!inline && match) {
     return (
-      <SyntaxHighlighter style={oneLight} language={match[1]} PreTag="div">
+      <SyntaxHighlighter style={prismStyle} language={match[1]} PreTag="div">
         {text}
       </SyntaxHighlighter>
     );

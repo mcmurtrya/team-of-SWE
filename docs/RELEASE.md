@@ -19,6 +19,12 @@
 
 - You may publish release notes on GitHub from the same text as `CHANGELOG.md` for a given tag. The changelog file remains the durable source in the tree.
 
+## SSE protocol (`/chat` stream)
+
+- **`protocol_version`** is sent on the first **`meta`** event (see [`docs/SSE.md`](SSE.md)).
+- **Bump `SSE_PROTOCOL_VERSION`** in `src/team_cursor/sse_protocol.py` when you add/remove/rename events or change required fields; document in **`CHANGELOG.md`** under **Breaking** if clients must change.
+- Regenerate or update client expectations (`client/src/lib/sse.ts`) when types change.
+
 ## Breaking changes
 
 Call these out **explicitly** in **`CHANGELOG.md`** (subsection **Breaking** when needed):

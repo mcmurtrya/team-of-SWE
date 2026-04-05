@@ -25,17 +25,51 @@ export function MessageList({ messages, toolSteps, emptyHint }: Props) {
           </div>
         )}
         {messages.map((m) => (
-          <article key={m.id} className={`bubble bubble-${m.role}`} aria-label={m.role === "user" ? "You" : "Assistant"}>
+          <article
+            key={m.id}
+            className={[
+              "bubble",
+              `bubble-${m.role}`,
+              m.role === "assistant" && m.status === "error" && m.errorKey && m.errorKey !== "generic"
+                ? "bubble-assistant-error"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            aria-label={m.role === "user" ? "You" : "Assistant"}
+          >
             <div className="bubble-meta">{m.role === "user" ? "You" : "Assistant"}</div>
             {m.role === "assistant" ? (
-              <MarkdownMessage content={m.content} />
+              m.status === "error" && m.errorKey && m.errorKey !== "generic" ? (
+                <div className="bubble-error-friendly">
+                  <p className="bubble-error-title">
+                    {m.errorKey === "max_tokens" ? "Reply limit reached" : "Tool call limit reached"}
+                  </p>
+                  <p className="bubble-error-body">{m.content}</p>
+                </div>
+              ) : (
+                <MarkdownMessage content={m.content} />
+              )
             ) : (
               <p className="bubble-plain">{m.content}</p>
             )}
             {m.role === "assistant" && m.status === "streaming" && (
               <span className="cursor-pulse" aria-label="Assistant is still responding" />
             )}
-            {m.status === "error" && <span className="err-badge">Error</span>}
+            {m.role === "assistant" && m.requestId && m.status === "error" && (
+              <p className="bubble-request-id muted small">
+                Request ID: <code>{m.requestId}</code>
+              </p>
+            )}
+            {m.status === "error" && (
+              <span className="err-badge">
+                {m.errorKey === "max_tokens"
+                  ? "Limit reached"
+                  : m.errorKey === "max_tool_calls"
+                    ? "Tool limit"
+                    : "Error"}
+              </span>
+            )}
           </article>
         ))}
       </div>
@@ -48,7 +82,14 @@ export function MessageList({ messages, toolSteps, emptyHint }: Props) {
                 {item.kind === "delegation" && (
                   <details className="activity-details" open>
                     <summary>
-                      Delegation {item.mode ?? "?"} (depth {item.depth ?? "?"}){" "}
+                      Delegation {item.mode ?? "?"}
+                      {item.cursorRole ? (
+                        <>
+                          {" "}
+                          <span className="muted">role:</span> <code>{item.cursorRole}</code>
+                        </>
+                      ) : null}{" "}
+                      (depth {item.depth ?? "?"}){" "}
                       {item.status === "ok" ? "✓" : item.status === "error" ? "✗" : ""}
                     </summary>
                     {item.detail && <p className="activity-detail muted small">{item.detail}</p>}

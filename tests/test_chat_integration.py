@@ -49,6 +49,7 @@ def test_chat_stub_stream_meta_tokens_done_and_persists_messages(chat_client: Te
     types = [e.get("type") for e in events]
     assert types[0] == "meta"
     assert "thread_id" in events[0]
+    assert events[0].get("protocol_version") == 1
     tid = str(events[0]["thread_id"])
     assert "token" in types
     assert types[-1] == "done"

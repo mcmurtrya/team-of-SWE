@@ -24,6 +24,7 @@ export function collapseToolSteps(steps: ToolStep[]): CollapsedActivityItem[] {
           mode: s.mode,
           depth: s.depth,
           delegationId: s.delegation_id,
+          cursorRole: "cursor_role" in s ? (s as { cursor_role?: string }).cursor_role : undefined,
           status: end.status,
           detail: end.detail,
         });

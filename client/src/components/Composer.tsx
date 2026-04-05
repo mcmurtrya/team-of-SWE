@@ -25,7 +25,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, canSend }: Pro
             if (!busy && canSend) onSend();
           }
         }}
-        placeholder="Message (Shift+Enter for newline)"
+        placeholder="Write a message… (Shift+Enter for new line)"
         disabled={busy}
       />
       <div className="composer-actions">

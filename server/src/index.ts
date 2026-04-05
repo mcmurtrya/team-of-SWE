@@ -22,7 +22,7 @@ const app = express();
 app.use(
   cors({
     origin: true,
-    allowedHeaders: ["Content-Type", "Authorization", "X-API-Key"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-API-Key", "X-Request-Id"],
   }),
 );
 app.use(express.json({ limit: "1mb" }));
@@ -83,6 +83,17 @@ app.post("/api/chat", requireApiKey, async (req, res) => {
     return;
   }
 
+  const forwardRequestId = (): Record<string, string> => {
+    const raw = req.headers["x-request-id"];
+    const v = typeof raw === "string" ? raw.trim() : "";
+    return v ? { "X-Request-Id": v } : {};
+  };
+
+  const ridHeaders = forwardRequestId();
+  if (ridHeaders["X-Request-Id"]) {
+    console.log(`[server] proxy POST /chat X-Request-Id=${ridHeaders["X-Request-Id"]}`);
+  }
+
   let upstream: Response;
   try {
     upstream = await fetch(`${PYTHON_API}/chat`, {
@@ -90,6 +101,7 @@ app.post("/api/chat", requireApiKey, async (req, res) => {
       headers: {
         "Content-Type": "application/json",
         "X-API-Key": API_KEY,
+        ...ridHeaders,
       },
       body: JSON.stringify({
         message: message.trim(),
@@ -125,6 +137,27 @@ app.post("/api/chat", requireApiKey, async (req, res) => {
     }
   });
   nodeReadable.pipe(res);
+});
+
+app.post("/api/reports/pm-profile", requireApiKey, async (req, res) => {
+  try {
+    const upstream = await fetch(`${PYTHON_API}/reports/pm-profile`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-API-Key": API_KEY,
+      },
+      body: JSON.stringify(req.body ?? {}),
+    });
+    const text = await upstream.text();
+    const ct = upstream.headers.get("content-type") || "application/json";
+    res.status(upstream.status).type(ct).send(text);
+  } catch (e) {
+    res.status(502).json({
+      error: "python_backend_unreachable",
+      detail: e instanceof Error ? e.message : String(e),
+    });
+  }
 });
 
 app.get("/api/threads", requireApiKey, async (req, res) => {

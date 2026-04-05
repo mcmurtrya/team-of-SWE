@@ -10,3 +10,18 @@ node_modules/
 .env.*.local
 data/
 config/app.local.yaml
+playwright-report/
+test-results/
+
+# Test / coverage
+.coverage
+coverage/
+htmlcov/
+
+# Editor
+.idea/
+*.swp
+*.swo
+
+# Local env variants
+.envrc

@@ -3,7 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>team-cursor</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Threaded AI chat with workspace tools, SQLite threads, and optional Cursor Cloud agents."
+    />
+    <title>Team Cursor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("team_cursor_theme");
+          var resolved;
+          if (t === "light") resolved = "light";
+          else if (t === "dark") resolved = "dark";
+          else resolved = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          document.documentElement.dataset.theme = resolved;
+          if (localStorage.getItem("team_cursor_density") === "compact") {
+            document.documentElement.dataset.density = "compact";
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

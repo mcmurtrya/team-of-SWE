@@ -1,8 +1,8 @@
 export type StreamPayload =
-  | { type: "meta"; thread_id: string }
+  | { type: "meta"; thread_id: string; protocol_version?: number }
   | { type: "token"; text: string }
   | { type: "done" }
-  | { type: "error"; detail: string }
+  | { type: "error"; detail: string; request_id?: string }
   | { type: "tool_start"; name?: string }
   | { type: "tool_end"; name?: string }
   | { type: "file_written"; path?: string }
@@ -12,6 +12,7 @@ export type StreamPayload =
       thread_id: string;
       depth: number;
       mode?: string;
+      cursor_role?: string;
     }
   | {
       type: "delegation_end";

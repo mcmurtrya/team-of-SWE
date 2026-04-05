@@ -45,7 +45,7 @@ export function ThreadsPanel({ threads, currentId, onSelect, onRenamed, onDelete
   return (
     <section className="threads-panel" aria-labelledby="threads-heading">
       <h2 id="threads-heading">Threads</h2>
-      <p className="muted small">Recent chats on this device (server-stored).</p>
+      <p className="muted small">Conversations stored on the server.</p>
       <ul className="thread-list">
         {threads.map((t) => (
           <li key={t.id} className={t.id === currentId ? "thread-row thread-row-active" : "thread-row"}>
