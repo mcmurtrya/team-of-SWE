@@ -1,8 +1,8 @@
-"""SSE event contract for `/chat` streams (see `docs/SSE.md`)."""
+"""SSE event contract for `/chat` streams (see README and CHANGELOG when changing the contract)."""
 
 from __future__ import annotations
 
-# Bump when adding/removing/renaming event types or changing required fields (see docs/RELEASE.md).
+# Bump when adding/removing/renaming event types or changing required fields; document in CHANGELOG.md.
 SSE_PROTOCOL_VERSION = 1
 
 

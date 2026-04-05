@@ -1,54 +1,72 @@
 # Team of SWE
 
-Threaded chat with **FastAPI**, an **Express** API proxy, and a **React** client: workspace tools, Anthropic tool loops, optional **Cursor Cloud** agents, and SQLite-backed threads.
+Threaded chat: **FastAPI** backend, **Express** proxy, **React** UI, Anthropic tool loops, optional Cursor Cloud agents, SQLite threads.
 
-**Repository:** [github.com/mcmurtrya/team-of-SWE](https://github.com/mcmurtrya/team-of-SWE) — clone with `git clone git@github.com:mcmurtrya/team-of-SWE.git`.
+**Repo:** [github.com/mcmurtrya/team-of-SWE](https://github.com/mcmurtrya/team-of-SWE) · `git clone git@github.com:mcmurtrya/team-of-SWE.git`
 
-**License:** [MIT](LICENSE). **Security:** [SECURITY.md](SECURITY.md). **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md).
+## Prerequisites
 
-## Quick start
+- **Python 3.12** ([uv](https://docs.astral.sh/uv/))
+- **Node.js** LTS and **npm**
 
-1. Install [uv](https://docs.astral.sh/uv/) and Node.js (LTS).
-2. `cp .env.example .env` and set **`API_KEY`** (see [.env.example](.env.example) for optional keys).
-3. From the repo root: `npm install` then `uv sync --group dev`.
-4. `npm run dev` — open **http://127.0.0.1:5173** (Vite; Express **3000**, Python **8000**).
+## Run locally
 
-Details, ports, and troubleshooting: **[`docs/DEV.md`](docs/DEV.md)**.
+1. **Environment** — copy [`.env.example`](.env.example) to `.env` and set at least **`API_KEY`** (shared secret for the Express proxy and Python API). Add **`ANTHROPIC_API_KEY`** for real model calls; optional keys are documented in `.env.example`.
 
-## Repository layout
+2. **Install** (from repo root):
 
-| Path | Role |
-|------|------|
-| `src/team_cursor/` | FastAPI app, Anthropic loop, tools, DB |
-| `server/` | Express proxy (`/api` → Python) |
-| `client/` | Vite + React UI |
-| `contracts/` | OpenAPI snapshot (generated; CI checks drift) |
-| `tests/` | Pytest suite |
-| `e2e/` | Playwright smoke tests |
+   ```bash
+   npm install
+   uv sync --group dev
+   ```
 
-## Documentation
+3. **Start** everything:
 
-| Doc | Purpose |
-|-----|---------|
-| [`docs/DEV.md`](docs/DEV.md) | Local development |
-| [`docs/SSE.md`](docs/SSE.md) | `/chat` SSE events and `protocol_version` |
-| [`docs/security.md`](docs/security.md) | Keys, gating, workspace sandbox |
-| [`docs/ARCHITECTURE_ROADMAP.md`](docs/ARCHITECTURE_ROADMAP.md) | Architecture roadmap and step-by-step plan |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Product phases |
-| [`docs/REFACTOR_PLAN.md`](docs/REFACTOR_PLAN.md) | Refactor and CI hygiene |
-| [`docs/RELEASE.md`](docs/RELEASE.md) | Versioning |
-| [`CHANGELOG.md`](CHANGELOG.md) | Release notes |
+   ```bash
+   npm run dev
+   ```
 
-## CI
+4. Open **http://127.0.0.1:5173** — the Vite app proxies `/api` to Express (**3000**), which forwards to FastAPI (**8000**).
 
-On push/PR to `main` or `master`, GitHub Actions runs Python tests, **`npm run verify:api-contract`**, production builds for client and server, and **Playwright** E2E. **No repository secrets** are required.
+| Service | URL |
+|--------|-----|
+| Web (Vite) | http://127.0.0.1:5173 |
+| Express proxy | http://127.0.0.1:3000 |
+| FastAPI | http://127.0.0.1:8000 |
 
-Locally, after `npm install`: **`npm run ci`** (same checks).
+Run layers separately when debugging: `uv run uvicorn team_cursor.app:app --host 127.0.0.1 --port 8000 --reload`, `npm run dev -w server`, `npm run dev -w client`.
 
-**Python:** **3.12** (`.python-version`).
+## Common commands
 
-## Secrets and keys
+| Command | Purpose |
+|--------|---------|
+| `npm run dev` | FastAPI + Express + Vite |
+| `npm run test` | Python tests (`pytest`) |
+| `npm run ci` | Same as CI: tests, OpenAPI check, client/server build, Playwright E2E |
+| `npm run test:e2e` | Playwright only (expects a built client) |
+| `npm run generate:api-types` | Regenerate `contracts/openapi.json` and client types after API changes |
+| `npm run verify:api-contract` | Regenerate and fail if contract files drift |
 
-- **`.env` is gitignored** — never commit it. Confirm with `git ls-files .env` (should print nothing).
-- Keep **Anthropic**, **Cursor**, and other API keys only in **`.env`** locally; **`.env.example`** documents optional variables without real values.
-- On GitHub, enable **Security policy** (this repo includes `SECURITY.md`) and **Dependabot** (`.github/dependabot.yml`).
+SQLite data lives under **`data/`** (gitignored). Delete those files with the API stopped to reset the DB.
+
+## Configuration
+
+- **`.env`** — API keys and ports (see `.env.example`). Never commit `.env`.
+- **`config/app.yaml`** — non-secret defaults (DB URL, orchestration limits, feature flags). Override with **`config/app.local.yaml`** (gitignored) or **`TEAM_CURSOR_*`** env vars.
+
+## API notes
+
+- Chat streams over **SSE** on **`POST /chat`** (or via Express **`POST /api/chat`**). The first event is **`meta`** with **`protocol_version`** (see `src/team_cursor/sse_protocol.py`). Bump **`SSE_PROTOCOL_VERSION`** and note it in **`CHANGELOG.md`** when the event contract changes.
+- After changing FastAPI routes or models, run **`npm run generate:api-types`** and commit the updated contract files.
+
+## Security
+
+See **[`SECURITY.md`](SECURITY.md)** for reporting issues, secrets, and how auth / workspace sandboxing work.
+
+## Contributing
+
+See **[`CONTRIBUTING.md`](CONTRIBUTING.md)**. Open a PR after **`npm run ci`** passes locally.
+
+## License
+
+[MIT](LICENSE).

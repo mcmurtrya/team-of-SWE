@@ -33,7 +33,7 @@ If the repository is renamed or transferred, update `repository_id` in that JSON
 3. `npm install` at the repo root (workspaces install `client/` and `server/`).
 4. `uv sync --group dev`
 
-Full local runbook: **[`docs/DEV.md`](docs/DEV.md)**.
+Usage, ports, and scripts: **[`README.md`](README.md)**.
 
 ## Before you open a PR
 
