@@ -1,6 +1,8 @@
-# Team Cursor
+# Team of SWE
 
 Threaded chat with **FastAPI**, an **Express** API proxy, and a **React** client: workspace tools, Anthropic tool loops, optional **Cursor Cloud** agents, and SQLite-backed threads.
+
+**Repository:** [github.com/mcmurtrya/team-of-SWE](https://github.com/mcmurtrya/team-of-SWE) — clone with `git clone git@github.com:mcmurtrya/team-of-SWE.git`.
 
 **License:** [MIT](LICENSE). **Security:** [SECURITY.md](SECURITY.md). **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -45,8 +47,8 @@ Locally, after `npm install`: **`npm run ci`** (same checks).
 
 **Python:** **3.12** (`.python-version`).
 
-## Before publishing this repo
+## Secrets and keys
 
-- Confirm **`.env` is not tracked**: `git ls-files .env` should print nothing.
-- Never commit real **Anthropic**, **Cursor**, or other API keys; use **`.env.example`** only in git.
-- Optionally set the GitHub repository **About** description and enable **Security policy** (this repo includes `SECURITY.md`).
+- **`.env` is gitignored** — never commit it. Confirm with `git ls-files .env` (should print nothing).
+- Keep **Anthropic**, **Cursor**, and other API keys only in **`.env`** locally; **`.env.example`** documents optional variables without real values.
+- On GitHub, enable **Security policy** (this repo includes `SECURITY.md`) and **Dependabot** (`.github/dependabot.yml`).

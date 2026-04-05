@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Threaded chat: FastAPI backend, Express proxy, React client, optional Cursor Cloud",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mcmurtrya/team-of-SWE.git"
+  },
   "workspaces": ["server", "client"],
   "scripts": {
     "dev": "concurrently --kill-others-on-fail -n py,api,web -c blue,green,magenta \"uv run uvicorn team_cursor.app:app --host 127.0.0.1 --port 8000 --reload\" \"npm run dev -w server\" \"npm run dev -w client\"",

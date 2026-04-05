@@ -16,6 +16,9 @@ dependencies = [
     "uvicorn[standard]>=0.32",
 ]
 
+[project.urls]
+Repository = "https://github.com/mcmurtrya/team-of-SWE"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

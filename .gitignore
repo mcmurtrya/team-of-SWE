@@ -25,3 +25,6 @@ htmlcov/
 
 # Local env variants
 .envrc
+
+# Windows NTFS alternate stream (e.g. files marked "from internet")
+*Zone.Identifier
