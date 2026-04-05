@@ -1,0 +1,15 @@
+# Copy to app.yaml or app.local.yaml. Same shape as the committed app.yaml.
+
+database:
+  url: "sqlite:///./data/team_cursor.db"
+
+paths:
+  agent_workspace: "agent_workspace"
+
+orchestration:
+  max_rounds: 8
+  max_tool_calls: 32
+  delegation_max_depth: 1
+
+features:
+  enable_cursor_tool: false

@@ -1,0 +1,2 @@
+Sample file referenced by the stub agent stream (file_written event).
+Create additional files here or set AGENT_WORKSPACE_ROOT to another directory.

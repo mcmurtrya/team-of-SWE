@@ -1,0 +1,16 @@
+# Non-secret defaults. Override with config/app.local.yaml (gitignored) or env TEAM_CURSOR_* (see .env.example).
+# Secrets (API keys) stay in .env only.
+
+database:
+  url: "sqlite:///./data/team_cursor.db"
+
+paths:
+  agent_workspace: "agent_workspace"
+
+orchestration:
+  max_rounds: 8
+  max_tool_calls: 32
+  delegation_max_depth: 1
+
+features:
+  enable_cursor_tool: false
